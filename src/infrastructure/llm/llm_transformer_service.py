@@ -94,19 +94,47 @@ Markdown/yorum YASAK."""
 def resolve_active_llm() -> Tuple[str, str, str, str, str]:
     """
     Returns: (mode, provider, api_key, base_url, model_name)
-    LLM_API_KEY öncelikli; base_url'e göre provider otomatik belirlenir.
+    LLM_MODE=internal → kurumsal Qwen; external → Gemini/OpenAI.
     """
-    api_key = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY") or ""
-    base_url = os.getenv("EXTERNAL_LLM_BASE_URL", "https://llmstat.iletisim.gov.tr/v1")
-    model = os.getenv("EXTERNAL_LLM_MODEL_NAME", "qwen-397b")
-    # Provider otomatik tespit
-    if "groq.com" in base_url:
-        provider = "groq"
-    elif "iletisim.gov.tr" in base_url:
+    mode = (os.getenv("LLM_MODE") or "internal").strip().lower()
+    if mode not in ("external", "internal"):
+        mode = "internal"
+
+    if mode == "internal":
+        api_key = (
+            os.getenv("INTERNAL_LLM_API_KEY")
+            or os.getenv("LLM_API_KEY")
+            or ""
+        )
+        base_url = os.getenv(
+            "INTERNAL_LLM_BASE_URL",
+            os.getenv("LLM_BASE_URL", "https://llmstat.iletisim.gov.tr/v1"),
+        )
+        model = os.getenv(
+            "INTERNAL_LLM_MODEL_NAME",
+            os.getenv("LLM_MODEL_NAME", "qwen-397b"),
+        )
         provider = "iletisim-kurumsal"
     else:
-        provider = "openai-compatible"
-    return "external", provider, api_key, base_url, model
+        api_key = (
+            os.getenv("GEMINI_API_KEY")
+            or os.getenv("GOOGLE_API_KEY")
+            or os.getenv("EXTERNAL_LLM_API_KEY")
+            or os.getenv("LLM_API_KEY")
+            or ""
+        )
+        base_url = os.getenv(
+            "EXTERNAL_LLM_BASE_URL",
+            "https://generativelanguage.googleapis.com/v1beta/openai/",
+        )
+        model = os.getenv("EXTERNAL_LLM_MODEL_NAME", "gemini-2.5-flash")
+        if "groq.com" in base_url:
+            provider = "groq"
+        else:
+            provider = "openai-compatible"
+
+    return mode, provider, api_key, base_url, model
+
 
 
 class LLMMessageTransformerService(LLMServiceInterface):
