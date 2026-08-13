@@ -41,10 +41,9 @@ class MSSQLRepository:
         try:
             # 1. Kampanya Oluştur
             cursor.execute(
-                "INSERT INTO dbo.Campaigns (Title, Description) VALUES (?, ?);",
+                "INSERT INTO dbo.Campaigns (Title, Description) OUTPUT INSERTED.CampaignID VALUES (?, ?);",
                 (campaign_title, f"Girdi: {core_message.content[:100]}..."),
             )
-            cursor.execute("SELECT SCOPE_IDENTITY();")
             campaign_id = int(cursor.fetchone()[0])
 
             # 2. Platform Haritasını Hazırla (PlatformName -> PlatformID)
@@ -58,27 +57,25 @@ class MSSQLRepository:
                 p_name = CHANNEL_NAMES.get(msg.channel, msg.channel.value)
                 if p_name.lower() not in platform_map:
                     cursor.execute(
-                        "INSERT INTO dbo.Platforms (PlatformName, MaxCharacterLimit) VALUES (?, ?);",
+                        "INSERT INTO dbo.Platforms (PlatformName, MaxCharacterLimit) OUTPUT INSERTED.PlatformID VALUES (?, ?);",
                         (p_name, msg.channel.max_length if hasattr(msg.channel, 'max_length') else None),
                     )
-                    cursor.execute("SELECT SCOPE_IDENTITY();")
                     platform_map[p_name.lower()] = int(cursor.fetchone()[0])
 
             # Core platform ekle (yoksa)
             if "core" not in platform_map:
-                cursor.execute("INSERT INTO dbo.Platforms (PlatformName) VALUES ('Core');")
-                cursor.execute("SELECT SCOPE_IDENTITY();")
+                cursor.execute("INSERT INTO dbo.Platforms (PlatformName) OUTPUT INSERTED.PlatformID VALUES ('Core');")
                 platform_map["core"] = int(cursor.fetchone()[0])
 
             # 3. Core Mesajı Kaydet (ParentMessageID = NULL, StepOrder = 0)
             cursor.execute(
                 """
                 INSERT INTO dbo.Messages (CampaignID, PlatformID, ParentMessageID, StepOrder, MessageText)
+                OUTPUT INSERTED.MessageID
                 VALUES (?, ?, NULL, 0, ?);
                 """,
                 (campaign_id, platform_map["core"], core_message.content),
             )
-            cursor.execute("SELECT SCOPE_IDENTITY();")
             core_msg_id = int(cursor.fetchone()[0])
 
             # Core mesaj skor kaydı
@@ -103,11 +100,11 @@ class MSSQLRepository:
                 cursor.execute(
                     """
                     INSERT INTO dbo.Messages (CampaignID, PlatformID, ParentMessageID, StepOrder, MessageText)
+                    OUTPUT INSERTED.MessageID
                     VALUES (?, ?, ?, ?, ?);
                     """,
                     (campaign_id, p_id, parent_id, idx, msg.transformed_content),
                 )
-                cursor.execute("SELECT SCOPE_IDENTITY();")
                 msg_db_id = int(cursor.fetchone()[0])
                 parent_id = msg_db_id  # Zincirleme hiyerarşi için parent güncelle
 
