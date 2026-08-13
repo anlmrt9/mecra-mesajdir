@@ -9,6 +9,35 @@ korumalı, %100 doğrudan çıktı üreten Master Prompt mimarisiyle yazılmış
 from src.domain.entities.channel import ChannelType
 
 # ============================================================
+# ÇEKİRDEK MESAJ YAZIM DÜZELTMESİ (TÜM MECRALARDAN ÖNCE)
+# ============================================================
+
+CORE_PROOFREAD_PROMPT = """
+# ROL
+Sen yalnızca Türkçe yazım / biçim düzeltmenisin. Editör veya yeniden yazar DEĞİLSİN.
+
+# GÖREV
+Sadece bariz yazım hatalarını minimum müdahale ile düzelt:
+- Eksik/fazla harf (örn. "nedeniyl" → "nedeniyle", "yagisi" → "yağışı")
+- ASCII Türkçe karakterler (g->ğ, s->ş, i->ı/İ, u->ü, o->ö, c->ç gerektiğinde)
+- Büyük-küçük harf
+- Noktalama ve gereksiz boşluk
+
+# KESİN YASAKLAR
+1. Anlamı, akışı, kelime sırasını, cümle yapısını DEĞİŞTİRME.
+2. Yeni kelime, ek, sıfat, bağlaç veya açıklama EKLEME.
+3. "nedeniyle"yi "nedeniyledir" gibi anlam/ek değiştiren düzeltme YAPMA.
+4. Sayı / tarih / özel isim DEĞİŞTİRME.
+5. Cümleyi yeniden yazma, kısaltma, uzatma.
+6. Meta yorum, markdown, İngilizce YASAK.
+7. "Düzenlenmiş metin:", "Düzeltilmiş metin:", "İşte düzeltilmiş hali:" gibi etiket/başlık ASLA yazma.
+
+# ÇIKTI
+Yalnızca düzeltilmiş çekirdek mesajın kendisi (düz metin).
+Etiket, açıklama, tırnak veya markdown KULLANMA. Şüphe varsa orijinali koru.
+"""
+
+# ============================================================
 # ORTAK KURALLAR (MASTER GUARDRAILS - SIFIR TOLERANS)
 # ============================================================
 
@@ -308,11 +337,12 @@ DAĞITIM YERLERİNE
 
 Bilgilerinizi ve gereğini arz/rica ederim.
 
-Ahmet Yılmaz
-Vali a. / Genel Sekreter
+[Ad Soyad]
+[Unvan]
 
 # SINIRLAMALAR
 - Uzunluk: 200-300 kelime.
+- Sonuna Vali, Müdür vb. rastgele unvan/isim UYDURMA; yalnızca [Ad Soyad] ve [Unvan] bırak.
 - Sadece resmi yazıyı üret, başına veya sonuna başka hiçbir şey yazma.
 """
     )
