@@ -120,7 +120,7 @@ class LLMMessageTransformerService(LLMServiceInterface):
         self.base_url = base_url or env_base
         self.model_name = model_name or env_model
 
-        http_client = httpx.AsyncClient(verify=False, timeout=120.0)
+        http_client = httpx.AsyncClient(verify=True, timeout=120.0)
         self.client = AsyncOpenAI(
             api_key=self.api_key or "missing-key",
             base_url=self.base_url,
